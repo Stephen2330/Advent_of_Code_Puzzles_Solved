@@ -1,0 +1,55 @@
+
+//Pegar input dado
+const rawInput = `1090286-1131879,3259566-3404881,138124-175118,266204727-266361099,16765-24272,7657360692-7657593676,88857504-88926597,6869078-6903096,48444999-48532270,61427792-61580535,71-103,8077-10421,1920-2560,2-17,951-1259,34-50,28994-36978,1309-1822,9393918461-9393960770,89479-120899,834641-988077,5389718924-5389797353,34010076-34214499,5063-7100,607034-753348,19098586-19261191,125085556-125188689,39839-51927,3246-5037,174-260,439715-473176,187287-262190,348-535,58956-78301,4388160-4505757,512092-584994,13388753-13534387`
+
+
+//Separar IDs por comas y los rangos por guiones
+function parseRanges(line) {
+    return line.split(",").map(s => {
+        const [a,b] = s.trim().split("-");
+        return {low: BigInt(a), high: BigInt(b) };
+    }).filter(r => r.low <= r.high);
+}
+//Pow10 como BigInt
+function pow10(n) {
+    let r = 1n;
+    for (let i = 0; i < n; i++) r *= 10n;
+    return r;
+
+}
+function sumInvalidIds(ranges) {
+    let total = 0n;
+    //Determinar hasta cual h debe iterarse
+    //Mirar máximo high entre todos los rangos y longitud de dígitos
+    let maxHigh = 0n;
+    for (const r of ranges) if (r.high >maxHigh) maxHigh = r.high;
+    const maxDigits = maxHigh.toString().length;
+    
+    //h es longitud de la mitad, longitud total = 2*h <= maxDigits posible
+    const maxH = Math.floor(maxDigits / 2);
+    
+    for (let h = 1; h <= maxH; h++) {
+        const tenPowH = pow10(h);
+        const mult = tenPowH + 1n; //n = k * mult
+        
+        const kMinAbs = tenPowH / 10n; //10^(h-1)
+        const kMaxAbs = tenPowH - 1n; //10^h - 1
+    for (const {low, high} of ranges) {
+        const kLo = (low + mult - 1n) / mult;
+        const kHi = high / mult;
+        
+        const kStart = kLo > kMinAbs ? kLo : kMinAbs;
+        const kEnd = kHi < kMaxAbs ? kHi : kMaxAbs;
+        
+        if (kStart <= kEnd) {
+            const count = (kEnd - kStart + 1n);
+            const sumK = (kStart + kEnd) * count / 2n;
+            total += mult * sumK;
+        }
+    }
+}
+return total;
+}
+const ranges = parseRanges(rawInput);
+const result = sumInvalidIds(ranges);
+console.log(result.toString()); //Suma como string
